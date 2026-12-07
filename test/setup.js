@@ -40,10 +40,13 @@ const ENV_KEYS = Object.keys(process.env).filter(key => key.startsWith('SES_'))
 ENV_KEYS.forEach(key => delete process.env[key])
 
 exports.mochaHooks = {
-  beforeEach () {
+  async beforeEach () {
     fakeAws.__ses.reset()
     fakeLogger.reset()
     fakeDns.reset()
+    // state kept by the app between sends
+    require('../lib/recipient-validation').clearMxCache()
+    await require('../lib/database').run('DELETE FROM amazon_notifications')
   },
   afterEach () {
     Object.keys(process.env)
