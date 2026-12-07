@@ -72,7 +72,7 @@ const customer = { _id: 'customer000000000000001', main_email: 'buyer@gmail.com'
 const store = { name: 'Loja Teste' }
 const configObj = { lojista_mail: 'lojista@lojateste.com.br' }
 
-const trigger = (subresource, record, storeId = 1011) => ({
+const trigger = (subresource, record, storeId = 2020) => ({
   _id: `trigger-${record._id}`,
   store_id: storeId,
   resource: 'orders',
