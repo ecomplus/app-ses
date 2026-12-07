@@ -42,11 +42,14 @@ ENV_KEYS.forEach(key => delete process.env[key])
 exports.mochaHooks = {
   async beforeEach () {
     fakeAws.__ses.reset()
+    fakeAws.__sts.reset()
     fakeLogger.reset()
     fakeDns.reset()
     // state kept by the app between sends
     require('../lib/recipient-validation').clearMxCache()
     require('../lib/store-rate-limit').reset()
+    require('../lib/sns-topics').reset()
+    require('../lib/sns-status').reset()
     await require('../lib/database').run('DELETE FROM amazon_notifications')
   },
   afterEach () {
