@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.5.99](https://github.com/ecomclub/app-ses/compare/v0.5.98...v0.5.99) (2026-12-07)
+
+
+### Features
+
+* limit e-mails per store per 10 minutes ([8edc346](https://github.com/ecomclub/app-ses/commit/8edc34663bbe90fb1169ff87e34a66dc826f300d))
+* tag every message with store and order identifiers ([3dbea64](https://github.com/ecomclub/app-ses/commit/3dbea64f0870ce10a6d48e6b7a5041dbc1ad792e))
+* validate recipient syntax, placeholder domains and MX ([655d8d6](https://github.com/ecomclub/app-ses/commit/655d8d69553b262bb5a86f527eaf2efe165fd26c))
+
+
+### Bug Fixes
+
+* accept domains without MX that have an A or AAAA record ([9aa6435](https://github.com/ecomclub/app-ses/commit/9aa64355e177fa4967a10946d62f2af5ecb5ee1b))
+* apply the per-store limit only to the first e-mail of an order ([a58cd6d](https://github.com/ecomclub/app-ses/commit/a58cd6d5c5ec4f2fda4aa8168f1a48e440c08543))
+* classify SES errors and stop retrying non-retryable ones ([84fb0a1](https://github.com/ecomclub/app-ses/commit/84fb0a18e010361803b021a12c887a4dc21ab8c5))
+* fail instead of hanging when SQLite cannot open the database ([a022966](https://github.com/ecomclub/app-ses/commit/a02296659d91d3a319655d9d58541731e97618d8))
+* stop e-mails for unauthorized, voided and refused payments ([5123c24](https://github.com/ecomclub/app-ses/commit/5123c246976fad7224460661dd3d662ae81b9782))
+* store SNS bounce feedback and skip suppressed recipients ([d4381f6](https://github.com/ecomclub/app-ses/commit/d4381f66c1bdec73955a434d1688a818980bd077))
+* suspend abandoned cart e-mails by default and stop the resend loop ([0a15479](https://github.com/ecomclub/app-ses/commit/0a1547947773a977c087d3e614bb5142fe471eec))
+
 ### [0.5.98](https://github.com/ecomclub/app-ses/compare/v0.5.97...v0.5.98) (2026-07-26)
 
 
