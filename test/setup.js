@@ -46,6 +46,7 @@ exports.mochaHooks = {
     fakeDns.reset()
     // state kept by the app between sends
     require('../lib/recipient-validation').clearMxCache()
+    require('../lib/store-rate-limit').reset()
     await require('../lib/database').run('DELETE FROM amazon_notifications')
   },
   afterEach () {
