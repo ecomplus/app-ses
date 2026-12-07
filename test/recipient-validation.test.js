@@ -72,6 +72,25 @@ describe('item 6: recipient validation', () => {
       assert.strictEqual(await validation.checkMx('a@gmail.com'), null)
     })
 
+    it('accepts domains without MX that have an A or AAAA record (implicit MX)', async () => {
+      dns.__mx.set('only-a.com.br', dns.__mx.error('ENODATA'))
+      dns.__a.set('only-a.com.br', ['203.0.113.10'])
+      dns.__mx.set('only-aaaa.com.br', dns.__mx.error('ENODATA'))
+      dns.__aaaa.set('only-aaaa.com.br', ['2001:db8::10'])
+      assert.strictEqual(await validation.checkMx('loja@only-a.com.br'), null)
+      assert.strictEqual(await validation.checkMx('loja@only-aaaa.com.br'), null)
+      // NXDOMAIN needs no address lookup
+      dns.__mx.set('nxdomain.com.br', dns.__mx.error('ENOTFOUND'))
+      assert.strictEqual(await validation.checkMx('a@nxdomain.com.br'), 'no_mx')
+      assert.ok(!dns.__addressCalls.some(call => call.endsWith('nxdomain.com.br')))
+    })
+
+    it('never blocks when the A/AAAA fallback fails', async () => {
+      dns.__mx.set('flaky-a.com.br', dns.__mx.error('ENODATA'))
+      dns.__a.set('flaky-a.com.br', dns.__mx.error('ETIMEOUT'))
+      assert.strictEqual(await validation.checkMx('a@flaky-a.com.br'), null)
+    })
+
     it('never blocks on DNS failures', async () => {
       dns.__mx.set('flaky.com.br', dns.__mx.error('ETIMEOUT'))
       assert.strictEqual(await validation.checkMx('a@flaky.com.br'), null)
