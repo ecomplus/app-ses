@@ -78,6 +78,55 @@ describe('item 7: e-mails per store per 10 minutes', () => {
     assert.strictEqual(__ses.sent.length, 1)
   })
 
+  it('does not count nor block sends with rateLimited: false', async () => {
+    process.env.SES_STORE_MAX_EMAILS_PER_10MIN = '1'
+    const context = { storeId: 9494, orderId: 'o', status: 'shipped', rateLimited: false }
+    rateLimit.tryConsume(9494)
+    await emailSender(options(), context)
+    await emailSender(options(), context)
+    assert.strictEqual(__ses.sent.length, 2)
+    assert.deepStrictEqual(rateLimit.tryConsume(9494), { allowed: false, count: 1, limit: 1 })
+  })
+
+  describe('order notifications over the limit', () => {
+    let restoreTimers
+    beforeEach(() => {
+      process.env.SES_STORE_MAX_EMAILS_PER_10MIN = '1'
+      restoreTimers = fastTimers()
+    })
+    afterEach(async () => {
+      await sleep(20)
+      restoreTimers()
+    })
+
+    const notify = (order, trig, storeId) => {
+      rateLimit.tryConsume(storeId)
+      const appSdk = createAppSdk({ order, customer, store })
+      emailNotification({ appSdk, configObj })(trig, storeId)
+      return appSdk
+    }
+
+    it('still sends a payment update after the first e-mail (e.g. boleto paid)', async () => {
+      const pending = paymentRecord('pay1', 'pending', 60, { customer_notified: true })
+      const paid = paymentRecord('pay2', 'paid', 1)
+      const appSdk = notify(buildOrder([pending, paid]), trigger('payments_history', paid), 9595)
+      await waitFor(() => appSdk.calls.some(call => call.method === 'PATCH'))
+      assert.strictEqual(__ses.sent.length, 1)
+      assert.ok(/tpl:paid/.test(__ses.parseRaw(__ses.sent[0]).raw))
+      assert.ok(!logger.find(/store_rate_limit/, 'error'))
+    })
+
+    it('still sends fulfillment updates (e.g. ERP marking orders as shipped)', async () => {
+      const paid = paymentRecord('pay1', 'paid', 60, { customer_notified: true })
+      const shipped = paymentRecord('ful1', 'shipped', 1)
+      const appSdk = notify(buildOrder([paid], [shipped]), trigger('fulfillments', shipped), 9696)
+      await waitFor(() => appSdk.calls.some(call => call.method === 'PATCH'))
+      assert.strictEqual(__ses.sent.length, 1)
+      assert.ok(/tpl:shipped/.test(__ses.parseRaw(__ses.sent[0]).raw))
+      assert.ok(appSdk.calls.some(call => call.method === 'PATCH' && call.url === 'orders/order0000000000000000001/fulfillments/ful1.json'))
+    })
+  })
+
   it('order notification above the limit: no send, no PATCH, no retry', async () => {
     process.env.SES_STORE_MAX_EMAILS_PER_10MIN = '1'
     rateLimit.tryConsume(9393)
