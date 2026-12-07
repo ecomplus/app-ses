@@ -49,6 +49,7 @@ exports.mochaHooks = {
     require('../lib/recipient-validation').clearMxCache()
     require('../lib/store-rate-limit').reset()
     require('../lib/sns-topics').reset()
+    require('../lib/sns-status').reset()
     await require('../lib/database').run('DELETE FROM amazon_notifications')
   },
   afterEach () {

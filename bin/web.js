@@ -55,6 +55,8 @@ ecomAuth.then(appSdk => {
   /* Add custom app routes here */
   // SNS posts JSON as text/plain; ses.js exports a factory that returns the handler
   router.post('/aws-sns', bodyParser.text({ limit: '1mb' }), require(`${routes}/aws/ses`)())
+  // latest SNS outcomes as fixed codes, to check the subscription without server logs
+  router.get('/aws-sns/status', require(`${routes}/aws/sns-status`)())
   router.get('/unsubscribe-mail', require(`${routes}/aws/unsubscribe-mail`))
 
   // add router and start web server
