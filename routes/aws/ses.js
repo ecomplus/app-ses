@@ -4,15 +4,21 @@
 // Confirms the subscription and stores Bounce/Complaint recipients in amazon_notifications.
 
 const logger = require('console-files')
-const settings = require('./../../lib/settings')
+const snsTopics = require('./../../lib/sns-topics')
 const snsVerify = require('./../../lib/sns-verify')
 const suppression = require('./../../lib/suppression')
 
 module.exports = ({
   verify = snsVerify.verify,
   confirmSubscription = url => snsVerify.httpsGetText(url),
-  saveFeedback = suppression.saveFeedback
+  saveFeedback = suppression.saveFeedback,
+  resolveTopics = snsTopics.resolve
 } = {}) => {
+  // read the allowed topic at startup, so the first SNS message finds it ready
+  resolveTopics()
+    .then(({ source }) => logger.log(`>> SNS feedback topic ready (from ${source === 'env' ? 'SES_SNS_TOPIC_ARN' : 'the AWS account'})`))
+    .catch(err => logger.error('>> SNS feedback topic unknown: SES_SNS_TOPIC_ARN is not set and the AWS account could not be read', err))
+
   return async (req, res) => {
     let json
     try {
@@ -24,9 +30,12 @@ module.exports = ({
       return res.status(400).send('Invalid SNS message')
     }
 
-    const allowedTopics = settings.snsTopicArns()
-    if (!allowedTopics.length) {
-      logger.error('>> SNS message refused: SES_SNS_TOPIC_ARN is not configured')
+    let allowedTopics
+    try {
+      allowedTopics = (await resolveTopics()).arns
+    } catch (err) {
+      logger.error('>> SNS message refused: SES_SNS_TOPIC_ARN is not configured and the AWS account ' +
+        `could not be read (${err.message})`)
       return res.status(403).end()
     }
     if (!allowedTopics.includes(json.TopicArn)) {

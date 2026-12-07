@@ -152,11 +152,35 @@ describe('item 4: SES bounce feedback', () => {
       assert.ok(logger.find(/SNS subscription confirmed/))
     })
 
-    it('refuses everything while SES_SNS_TOPIC_ARN is not set', async () => {
+    it('without SES_SNS_TOPIC_ARN, accepts only ses-feedback-uswest2 of the app\'s own AWS account', async () => {
+      // the fake STS answers for account 123456789012, the account of TOPIC
       delete process.env.SES_SNS_TOPIC_ARN
+      const sameNameOtherAccount = 'arn:aws:sns:us-west-2:999999999999:ses-feedback-uswest2'
+      const otherNameSameAccount = 'arn:aws:sns:us-west-2:123456789012:other-topic'
+      assert.strictEqual(await post(server, subscriptionConfirmation({ TopicArn: sameNameOtherAccount })), 403)
+      assert.strictEqual(await post(server, subscriptionConfirmation({ TopicArn: otherNameSameAccount })), 403)
+      const message = subscriptionConfirmation()
+      assert.strictEqual(await post(server, message), 200)
+      assert.deepStrictEqual(confirmed, [message.SubscribeURL])
+    })
+
+    it('SES_SNS_TOPIC_ARN wins over the account default', async () => {
+      const custom = 'arn:aws:sns:us-west-2:999999999999:custom-feedback'
+      process.env.SES_SNS_TOPIC_ARN = custom
+      assert.strictEqual(await post(server, subscriptionConfirmation()), 403)
+      const message = subscriptionConfirmation({ TopicArn: custom })
+      assert.strictEqual(await post(server, message), 200)
+      assert.deepStrictEqual(confirmed, [message.SubscribeURL])
+    })
+
+    it('refuses everything when SES_SNS_TOPIC_ARN is not set and the AWS account cannot be read', async () => {
+      delete process.env.SES_SNS_TOPIC_ARN
+      const { __sts } = require('aws-sdk')
+      require('../lib/sns-topics').reset()
+      __sts.failNext(__ses.awsError('NetworkingError', 'getaddrinfo EAI_AGAIN sts.amazonaws.com'))
       assert.strictEqual(await post(server, subscriptionConfirmation()), 403)
       assert.deepStrictEqual(confirmed, [])
-      assert.ok(logger.find(/SES_SNS_TOPIC_ARN is not configured/, 'error'))
+      assert.ok(logger.find(/SES_SNS_TOPIC_ARN is not configured and the AWS account could not be read \(getaddrinfo EAI_AGAIN/, 'error'))
     })
 
     it('refuses other topics, foreign SubscribeURLs and forged signatures', async () => {
