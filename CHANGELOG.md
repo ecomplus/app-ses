@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.5.100](https://github.com/ecomclub/app-ses/compare/v0.5.99...v0.5.100) (2026-12-07)
+
+
+### Features
+
+* default the SNS feedback topic to the app's own AWS account ([df84c83](https://github.com/ecomclub/app-ses/commit/df84c833d3613eec6404bf03846d5ba5a9ea3466))
+* show recent SNS outcomes at /aws-sns/status ([a3aac72](https://github.com/ecomclub/app-ses/commit/a3aac729eb06fefc52eb25295834e3629f4b70e1))
+
 ### [0.5.99](https://github.com/ecomclub/app-ses/compare/v0.5.98...v0.5.99) (2026-12-07)
 
 
